@@ -1177,7 +1177,12 @@ internal object RoundEngine {
     }
 
     fun passPriority(state: CombatState, rng: Random = Random.Default): CombatState {
-        if (state.phase == CombatPhase.GAME_OVER || state.priorityHolder != PriorityHolder.PLAYER) return state
+        if (state.phase == CombatPhase.GAME_OVER ||
+            state.priorityHolder != PriorityHolder.PLAYER ||
+            state.pendingTransformChoice != null ||
+            state.pendingHandShuffleChoice != null ||
+            state.pendingPredictChoice != null
+        ) return state
         val logs = state.combatLog.toMutableList()
 
         if (state.phase == CombatPhase.COMBAT_DECLARE_BLOCK_PHASE) {
@@ -1385,6 +1390,45 @@ internal object RoundEngine {
         }
 
         s = PowerResolver.onRoundEndDamageAndKills(s, logs)
+
+        val roundEndItemUnitIds = s.playerBoard
+            .filter {
+                !it.isSilenced &&
+                    it.template.type != CardType.LANDMARK &&
+                    it.attachedItems.any { item -> item.onRoundEndSelfDamage > 0 || item.onRoundEndSelfPowerGain != 0 }
+            }
+            .map { it.instanceId }
+        roundEndItemUnitIds.forEach { uid ->
+            val liveBefore = s.playerBoard.find { it.instanceId == uid } ?: return@forEach
+            val selfDmg = liveBefore.attachedItems.sumOf { it.onRoundEndSelfDamage }
+            val powGain = liveBefore.attachedItems.sumOf { it.onRoundEndSelfPowerGain }
+            val itemName = liveBefore.attachedItems.firstOrNull {
+                it.onRoundEndSelfDamage > 0 || it.onRoundEndSelfPowerGain != 0
+            }?.name ?: "Quyền Trượng Huyết Tự"
+            if (selfDmg > 0) {
+                s = CombatResolutionEngine.damageUnit(
+                    state = s,
+                    unitId = uid,
+                    isEnemy = false,
+                    damage = selfDmg,
+                    isSpell = false,
+                    fromAllyEffect = true,
+                    logs = logs,
+                    rng = activeRng
+                )
+            }
+            val liveAfter = s.playerBoard.find { it.instanceId == uid }
+            if (liveAfter != null && !liveAfter.isSilenced && powGain != 0) {
+                s = s.copy(
+                    playerBoard = s.playerBoard.map { u ->
+                        if (u.instanceId == uid) {
+                            applyPluckyPoroEmpowerment(u.copy(power = maxOf(0, u.power + powGain)))
+                        } else u
+                    }
+                )
+                logs.add("$itemName: ${liveAfter.template.name} chịu $selfDmg sát thương và nhận +$powGain|+0!")
+            }
+        }
 
         if (s.enemyBoard.any { it.template.id == "card_karma" && !it.isSilenced }) {
             val spellChoices = CardCatalog.cards.values.filter { it.type == CardType.SPELL && it.isCollectibleReward }

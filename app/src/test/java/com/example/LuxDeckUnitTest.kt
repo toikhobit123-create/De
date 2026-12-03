@@ -221,14 +221,15 @@ class LuxDeckUnitTest {
         s = CombatEngine.resolveSpellStack(s).copy(priorityHolder = PriorityHolder.PLAYER)
         assertTrue(s.playerCast6PlusCostSpell)
 
+        val remembranceSpirit = if (s.playerBoard.any { it.template.id == "card_tam_phap_ky_di" }) 1 else 0
         val p1 = s.playerBoard.single { it.instanceId == "u_pers1" }
-        assertEquals(4, p1.power)
-        assertEquals(3, p1.health)
+        assertEquals(4 + remembranceSpirit, p1.power)
+        assertEquals(3 + remembranceSpirit, p1.health)
         assertTrue(p1.keywords.contains(Keyword.CHALLENGER))
 
         val i1 = s.playerBoard.single { it.instanceId == "u_inv1" }
-        assertEquals(6, i1.power)
-        assertEquals(6, i1.health)
+        assertEquals(6 + remembranceSpirit, i1.power)
+        assertEquals(6 + remembranceSpirit, i1.health)
 
         val summoned5Cost = s.playerBoard.firstOrNull {
             it.template.type == CardType.UNIT && it.template.region == Region.DEMACIA && it.template.cost == 5
@@ -676,8 +677,9 @@ class LuxDeckUnitTest {
         assertEquals(1, updatedStrongest.attachedItems.size)
         val grantedItem = updatedStrongest.attachedItems.single()
         assertTrue("Expected a Common map item, got ${grantedItem.id}", grantedItem.id in commonIds)
-        assertEquals(6 + grantedItem.bonusPower + grantedItem.spiritStacks, updatedStrongest.power)
-        assertEquals(6 + grantedItem.bonusHealth + grantedItem.spiritStacks, updatedStrongest.health)
+        val summonedMageseekerSpirit = if (hextechState.playerBoard.any { it.template.id == "card_tam_phap_ky_di" }) 1 else 0
+        assertEquals(6 + grantedItem.bonusPower + grantedItem.spiritStacks + summonedMageseekerSpirit, updatedStrongest.power)
+        assertEquals(6 + grantedItem.bonusHealth + grantedItem.spiritStacks + summonedMageseekerSpirit, updatedStrongest.health)
         grantedItem.allGrantedKeywords.forEach { kw ->
             assertTrue("Expected granted keyword $kw", updatedStrongest.keywords.contains(kw))
         }

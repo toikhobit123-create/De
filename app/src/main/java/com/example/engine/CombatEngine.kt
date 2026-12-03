@@ -285,6 +285,12 @@ object CombatEngine {
         rng: Random = Random.Default
     ): CombatState = SpellResolver.resolveHandShuffleChoice(state, chosenHandInstanceId, rng)
 
+    fun resolvePredictChoice(
+        state: CombatState,
+        chosenInstanceId: String,
+        rng: Random = Random.Default
+    ): CombatState = SpellResolver.resolvePredictChoice(state, chosenInstanceId, rng)
+
     // --- CHAMPION LEVEL-UPS & TRANSFORMS ---
 
     internal fun checkChampionLevelUps(state: CombatState, logs: MutableList<String>): CombatState =

@@ -254,8 +254,18 @@ fun ChampionDetailScreen(
                         )
                     }
 
-                    val effectiveDeck = remember(champion.id, champion.baseDeck, loadout.championLevel) {
-                        CardCatalog.applyLevelDeckItems(champion.id, champion.baseDeck, loadout.championLevel)
+                    val effectiveDeck = remember(
+                        champion.id,
+                        champion.baseDeck,
+                        loadout.championLevel,
+                        loadout.unlockedConstellationNodes
+                    ) {
+                        CardCatalog.applyLevelDeckItems(
+                            champion.id,
+                            champion.baseDeck,
+                            loadout.championLevel,
+                            loadout.unlockedConstellationNodes
+                        )
                     }
                     val activeDeckEntry = if (selectedSection == ChampionSection.STARTER_DECK) {
                         effectiveDeck.find { it.cardId == selectedDeckCardId }
@@ -880,8 +890,18 @@ private fun ChampionSectionContent(
 
         ChampionSection.STARTER_DECK -> {
             Column(modifier = Modifier.fillMaxSize()) {
-                val effectiveDeck = remember(champion.id, champion.baseDeck, loadout.championLevel) {
-                    CardCatalog.applyLevelDeckItems(champion.id, champion.baseDeck, loadout.championLevel)
+                val effectiveDeck = remember(
+                    champion.id,
+                    champion.baseDeck,
+                    loadout.championLevel,
+                    loadout.unlockedConstellationNodes
+                ) {
+                    CardCatalog.applyLevelDeckItems(
+                        champion.id,
+                        champion.baseDeck,
+                        loadout.championLevel,
+                        loadout.unlockedConstellationNodes
+                    )
                 }
                 val totalCards = remember(effectiveDeck) { effectiveDeck.sumOf { it.copies } }
                 Row(

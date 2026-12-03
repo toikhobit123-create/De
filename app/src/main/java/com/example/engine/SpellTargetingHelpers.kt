@@ -33,7 +33,7 @@ internal fun canPlayCard(
 ): Boolean {
     val expectedPriority = if (isPlayer) PriorityHolder.PLAYER else PriorityHolder.ENEMY
     if (state.priorityHolder != expectedPriority) return false
-    if (isPlayer && (state.pendingTransformChoice != null || state.pendingHandShuffleChoice != null)) return false
+    if (isPlayer && (state.pendingTransformChoice != null || state.pendingHandShuffleChoice != null || state.pendingPredictChoice != null)) return false
     if (state.phase == CombatPhase.GAME_OVER || state.phase == CombatPhase.COMBAT_RESOLUTION_PHASE) return false
 
     val type = card.type

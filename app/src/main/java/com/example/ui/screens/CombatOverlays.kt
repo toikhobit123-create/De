@@ -76,6 +76,7 @@ import com.example.model.CardCatalog
 import com.example.model.CardType
 import com.example.model.HandCardInstance
 import com.example.model.UnitOnBoard
+import com.example.model.effectiveStats
 import com.example.ui.components.CardTile
 import com.example.ui.components.cardPortraitRes
 import com.example.ui.components.isFullFrameCardArt
@@ -1728,4 +1729,124 @@ fun HuyetThuatChoiceDialog(
     }
 }
 
-
+@Composable
+fun PredictChoiceDialog(
+    title: String,
+    candidates: List<HandCardInstance>,
+    onChoose: (String) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(93f)
+            .background(BgDeep.copy(alpha = 0.82f))
+            .testTag("predict_choice_dialog"),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier
+                .padding(GameSpacing.md)
+                .widthIn(min = 300.dp, max = 640.dp),
+            shape = RoundedCornerShape(GameRadius.panel),
+            color = SurfaceBase,
+            border = BorderStroke(1.5.dp, AccentGold)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(GameSpacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(GameSpacing.sm)
+            ) {
+                Text(
+                    text = "$title — Tiên Đoán",
+                    fontFamily = CinzelFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = AccentGold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Chọn 1 trong ${candidates.size} lá bài trong bộ bài — lượt kế tiếp sẽ rút lá bài này:",
+                    fontFamily = PlusJakartaSansFamily,
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(GameSpacing.sm)
+                ) {
+                    candidates.forEach { card ->
+                        val portrait = cardPortraitRes(card.template.id)
+                        val stats = card.template.effectiveStats(card.attachedItems)
+                        val totalPow = stats.effectivePower + card.bonusPower
+                        val totalHp = stats.effectiveHealth + card.bonusHealth
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("predict_choice_${card.instanceId}")
+                                .clickable { onChoose(card.instanceId) },
+                            shape = RoundedCornerShape(GameRadius.card),
+                            color = SurfaceElevated,
+                            border = BorderStroke(1.2.dp, BorderGoldMuted)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(GameSpacing.xs),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (portrait != null) {
+                                    Image(
+                                        painter = painterResource(id = portrait),
+                                        contentDescription = card.template.name,
+                                        contentScale = if (isFullFrameCardArt(card.template.id)) ContentScale.Fit else ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(126.dp)
+                                            .clip(RoundedCornerShape(GameRadius.control))
+                                    )
+                                }
+                                Text(
+                                    text = card.template.name,
+                                    fontFamily = PlusJakartaSansFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = AccentGold,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (card.template.type == CardType.UNIT || card.template.type == CardType.CHAMPION) {
+                                        "${card.effectiveCost} NL • $totalPow|$totalHp"
+                                    } else {
+                                        "${card.effectiveCost} NL • ${card.template.spellSpeed.defaultDisplayName}"
+                                    },
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.5.sp,
+                                    color = AccentIce,
+                                    textAlign = TextAlign.Center
+                                )
+                                if (card.attachedItems.isNotEmpty()) {
+                                    Text(
+                                        text = card.attachedItems.joinToString(", ") { it.name },
+                                        fontFamily = InterFontFamily,
+                                        fontSize = 9.5.sp,
+                                        color = TextSecondary,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

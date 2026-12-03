@@ -83,6 +83,10 @@ class VladimirStarPowersUnitTest {
         assertTrue(loadout.isUnlocked)
         assertEquals(6, loadout.starLevel)
         assertEquals(30, loadout.championLevel)
+        assertEquals(
+            setOf("vlad_bonus_star_1", "vlad_bonus_star_2"),
+            loadout.unlockedConstellationNodes.toSet()
+        )
     }
 
     @Test
@@ -284,6 +288,40 @@ class VladimirStarPowersUnitTest {
         )
         assertEquals(0, afterEnemyKillNexus.playerNexusHp)
         assertEquals(false, afterEnemyKillNexus.playerWon)
+
+        // Player-cast spells (Kẻ Dự Cuộc Vui, Nợ Máu Trả Máu, Mảnh Băng) cannot drop 1 HP allies below 1 HP, while Mảnh Băng still kills 1 HP enemies
+        val fragileAlly = UnitOnBoard("ally_1hp", CardCatalog.getCard("card_lonely_poro"), false, 1, 1, 1, emptySet())
+        val fragileEnemy = UnitOnBoard("enemy_1hp", CardCatalog.getCard("card_lonely_poro"), true, 1, 1, 1, emptySet())
+        val keDu = RoundEngine.createHandInstance(CardCatalog.getCard("card_ke_du_cuoc_vui"))
+        val noMau = RoundEngine.createHandInstance(CardCatalog.getCard("card_no_mau_tra_mau"))
+        val manhBang = RoundEngine.createHandInstance(CardCatalog.getCard("card_manh_bang"))
+        var spellProtectState = vladimirState(
+            starLevel = 4,
+            playerMana = 10,
+            playerNexusHp = 1,
+            playerMaxHp = 30,
+            enemyNexusHp = 20,
+            enemyMaxHp = 20,
+            playerBoard = listOf(fragileAlly),
+            enemyBoard = listOf(fragileEnemy)
+        ).copy(playerHand = listOf(keDu, noMau, manhBang))
+
+        spellProtectState = CombatEngine.playCardFromHand(spellProtectState, keDu.instanceId, targetUnitId = "ally_1hp")
+        assertEquals(1, spellProtectState.playerBoard.single { it.instanceId == "ally_1hp" }.health)
+
+        spellProtectState = CombatEngine.resolveSpellStack(
+            CombatEngine.playCardFromHand(spellProtectState, noMau.instanceId, targetUnitId = "ally_1hp")
+        )
+        assertEquals(1, spellProtectState.playerBoard.single { it.instanceId == "ally_1hp" }.health)
+        assertTrue(spellProtectState.playerHand.any { it.template.id == "card_lonely_poro" && it.isCreated })
+
+        spellProtectState = CombatEngine.resolveSpellStack(
+            CombatEngine.playCardFromHand(spellProtectState, manhBang.instanceId)
+        )
+        assertEquals(1, spellProtectState.playerBoard.single { it.instanceId == "ally_1hp" }.health)
+        assertTrue(spellProtectState.enemyBoard.none { it.instanceId == "enemy_1hp" })
+        assertEquals(1, spellProtectState.playerNexusHp)
+        assertNull(spellProtectState.playerWon)
     }
 
     @Test

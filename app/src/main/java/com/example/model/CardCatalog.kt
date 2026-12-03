@@ -802,6 +802,93 @@ object CardCatalog {
             description = "+3|+3.",
             bonusPower = 3,
             bonusHealth = 3
+        ),
+        ItemTemplate(
+            id = "item_ao_da_tan_dinh",
+            name = "Áo Da Tán Đinh",
+            rarity = Rarity.COMMON,
+            category = ItemCategory.STAT_KEYWORD,
+            description = "+1|+1",
+            bonusPower = 1,
+            bonusHealth = 1
+        ),
+        ItemTemplate(
+            id = "item_da_hien_triet",
+            name = "Đá Hiền Triết",
+            rarity = Rarity.COMMON,
+            category = ItemCategory.TRIGGER,
+            description = "Khi triệu hồi: Rút 1 lá bài.",
+            onSummonDrawOne = true
+        ),
+        ItemTemplate(
+            id = "item_dao_dung_do",
+            name = "Đao Đụng Độ",
+            rarity = Rarity.COMMON,
+            category = ItemCategory.STAT_KEYWORD,
+            description = "Thách Đấu.",
+            grantedKeyword = Keyword.CHALLENGER
+        ),
+        ItemTemplate(
+            id = "item_dai_truong",
+            name = "Đại Trượng",
+            rarity = Rarity.RARE,
+            category = ItemCategory.STAT_KEYWORD,
+            description = "Áp Đảo.",
+            grantedKeyword = Keyword.OVERWHELM
+        ),
+        ItemTemplate(
+            id = "item_co_hieu_giao_tranh",
+            name = "Cờ Hiệu Giao Tranh",
+            rarity = Rarity.COMMON,
+            category = ItemCategory.TRIGGER,
+            description = "Trao +1|+1 cho các đồng minh trong vòng này.",
+            forSpellsOnly = true,
+            onPlayBuffAlliesRoundPower = 1,
+            onPlayBuffAlliesRoundHealth = 1
+        ),
+        ItemTemplate(
+            id = "item_trieu_hoi_huyet_do",
+            name = "Triệu Hồi: Huyết Đồ",
+            rarity = Rarity.RARE,
+            category = ItemCategory.TRIGGER,
+            description = "Triệu hồi 1 Huyết Đồ.",
+            forSpellsOnly = true,
+            onPlaySummonCardId = "card_huyet_do"
+        ),
+        ItemTemplate(
+            id = "item_may_quet_oracle",
+            name = "Máy Quét Oracle",
+            rarity = Rarity.COMMON,
+            category = ItemCategory.TRIGGER,
+            description = "Tiên Đoán (Chọn 1 trong 3 lá trong bộ bài để rút ở lượt kế tiếp).",
+            forSpellsOnly = true,
+            onPlayPredict = true
+        ),
+        ItemTemplate(
+            id = "item_mana_potion_cost",
+            name = "Bình Năng Lượng",
+            rarity = Rarity.COMMON,
+            category = ItemCategory.ECONOMY,
+            description = "Giảm 1 tiêu hao.",
+            costReduction = 1,
+            forSpellsOnly = true
+        ),
+        ItemTemplate(
+            id = "item_quyen_truong_huyet_tu",
+            name = "Quyền Trượng Huyết Tự",
+            rarity = Rarity.EPIC,
+            category = ItemCategory.TRIGGER,
+            description = "Hết Vòng Đấu: Gây 1 sát thương lên ta và trao +2|+0.",
+            onRoundEndSelfDamage = 1,
+            onRoundEndSelfPowerGain = 2
+        ),
+        ItemTemplate(
+            id = "item_thu_thap_cai_ac",
+            name = "Thu Thập Cái Ác",
+            rarity = Rarity.EPIC,
+            category = ItemCategory.TRIGGER,
+            description = "Xuất Trận: Gây 3 sát thương lên tất cả đơn vị khác.",
+            onPlayDamageAllOtherUnits = 3
         )
     )
 
@@ -3092,7 +3179,22 @@ object CardCatalog {
                     rarity = Rarity.LEGENDARY
                 )
             ),
-            constellationNodes = emptyList()
+            constellationNodes = listOf(
+                ConstellationMinorNode(
+                    id = "vlad_bonus_star_1",
+                    title = "Ngôi Sao Bổ Trợ: Thao Túng Huyết Mạch",
+                    description = "Nợ Máu Trả Máu nhận Máy Quét Oracle (Tiên Đoán: chọn 1 trong 3 lá trong bộ bài, lượt sau rút lá đó). Kẻ Dự Cuộc Vui nhận Bình Năng Lượng (Giảm 1 tiêu hao).",
+                    fragmentCost = 40,
+                    gemstoneCost = 0
+                ),
+                ConstellationMinorNode(
+                    id = "vlad_bonus_star_2",
+                    title = "Ngôi Sao Bổ Trợ: Huyết Tự Cuồng Nộ",
+                    description = "Huyết Đồ nhận Quyền Trượng Huyết Tự (Hết vòng đấu gây 1 sát thương lên ta và trao +2|+0). Quân Đoàn Thiết Giáp nhận Thu Thập Cái Ác (Xuất trận gây 3 sát thương lên tất cả đơn vị khác).",
+                    fragmentCost = 40,
+                    gemstoneCost = 0
+                )
+            )
         )
     )
 
@@ -3126,10 +3228,32 @@ object CardCatalog {
         "card_chon_vui_duoi_bang" to listOf("item_tear_of_the_goddess")
     )
 
+    private val vladimirLevel20DeckItems: Map<String, List<String>> = mapOf(
+        "card_huyet_do" to listOf("item_ao_da_tan_dinh", "item_shadow_totem_rare"),
+        "card_huyet_hau" to listOf("item_da_hien_triet"),
+        "card_nhen_cung" to listOf("item_giants_belt"),
+        "card_quan_doan_thiet_giap" to listOf("item_giants_belt", "item_dai_truong"),
+        "card_huyet_giam" to listOf("item_dao_dung_do"),
+        "card_huyet_minh" to listOf("item_hearty_rations"),
+        "card_ke_du_cuoc_vui" to listOf("item_co_hieu_giao_tranh"),
+        "card_no_mau_tra_mau" to listOf("item_trieu_hoi_huyet_do")
+    )
+
+    private val vladimirBonusStar1Items: Map<String, List<String>> = mapOf(
+        "card_no_mau_tra_mau" to listOf("item_may_quet_oracle"),
+        "card_ke_du_cuoc_vui" to listOf("item_mana_potion_cost")
+    )
+
+    private val vladimirBonusStar2Items: Map<String, List<String>> = mapOf(
+        "card_huyet_do" to listOf("item_quyen_truong_huyet_tu"),
+        "card_quan_doan_thiet_giap" to listOf("item_thu_thap_cai_ac")
+    )
+
     fun applyLevelDeckItems(
         championId: String,
         baseDeck: List<DeckCardEntry>,
-        championLevel: Int
+        championLevel: Int,
+        unlockedConstellationNodes: Collection<String> = emptySet()
     ): List<DeckCardEntry> {
         if (championId == "champ_lux" && championLevel >= 20) {
             return baseDeck.map { entry ->
@@ -3145,7 +3269,16 @@ object CardCatalog {
             }
         }
         if (championId == "champ_vladimir") {
-            return baseDeck
+            val hasBonus1 = unlockedConstellationNodes.contains("vlad_bonus_star_1")
+            val hasBonus2 = unlockedConstellationNodes.contains("vlad_bonus_star_2")
+            return baseDeck.map { entry ->
+                val extra = buildList {
+                    if (championLevel >= 20) addAll(vladimirLevel20DeckItems[entry.cardId].orEmpty())
+                    if (hasBonus1) addAll(vladimirBonusStar1Items[entry.cardId].orEmpty())
+                    if (hasBonus2) addAll(vladimirBonusStar2Items[entry.cardId].orEmpty())
+                }
+                if (extra.isEmpty()) entry else entry.copy(attachedItemIds = entry.attachedItemIds + extra)
+            }
         }
         return baseDeck.mapIndexed { idx, entry ->
             val bonusItems = mutableListOf<String>()

@@ -59,6 +59,13 @@ data class PendingHandShuffleChoice(
 )
 
 @Immutable
+data class PendingPredictChoice(
+    val sourceName: String,
+    val candidateInstanceIds: List<String>,
+    val resumePriority: PriorityHolder = PriorityHolder.PLAYER
+)
+
+@Immutable
 data class TahmFeastEventRecord(
     val eventId: String,
     val tahmInstanceId: String,
@@ -210,6 +217,7 @@ data class CombatState(
     val leveledUpEnemyChampionIds: Set<String> = emptySet(),
     val pendingTransformChoice: PendingFollowerTransform? = null,
     val pendingHandShuffleChoice: PendingHandShuffleChoice? = null,
+    val pendingPredictChoice: PendingPredictChoice? = null,
     val lastTahmFeastEvent: TahmFeastEventRecord? = null,
 
     val playerWon: Boolean? = null,
@@ -467,6 +475,7 @@ data class CombatState(
         val blockReason = when {
             pendingTransformChoice != null -> "Hãy chọn bài quân biến đổi trước"
             pendingHandShuffleChoice != null -> "Hãy chọn 1 lá bài trên tay để Thổi Bay (tráo vào bộ bài) trước"
+            pendingPredictChoice != null -> "Hãy chọn 1 lá bài Tiên Đoán trước"
             card.template.effectType == CardEffectType.CALL_TO_ARMS_EFFECT && playerHand.size <= 1 ->
                 "Cần ít nhất 1 lá bài khác trên tay"
             !hasEnoughMana -> if (payWithHealth) {

@@ -414,6 +414,7 @@ fun RelicLoadoutOverlay(
         StarterDeckPreviewDialog(
             champion = champion,
             championLevel = loadout.championLevel,
+            unlockedConstellationNodes = loadout.unlockedConstellationNodes,
             onDismiss = { showDeckDialog = false }
         )
     }
@@ -1860,10 +1861,11 @@ fun buildRelicDescriptionAnnotatedString(description: String): AnnotatedString {
 private fun StarterDeckPreviewDialog(
     champion: ChampionTemplate,
     championLevel: Int = 1,
+    unlockedConstellationNodes: List<String> = emptyList(),
     onDismiss: () -> Unit
 ) {
-    val effectiveDeck = remember(champion.id, champion.baseDeck, championLevel) {
-        CardCatalog.applyLevelDeckItems(champion.id, champion.baseDeck, championLevel)
+    val effectiveDeck = remember(champion.id, champion.baseDeck, championLevel, unlockedConstellationNodes) {
+        CardCatalog.applyLevelDeckItems(champion.id, champion.baseDeck, championLevel, unlockedConstellationNodes)
     }
     val totalCards = remember(effectiveDeck) { effectiveDeck.sumOf { it.copies } }
 

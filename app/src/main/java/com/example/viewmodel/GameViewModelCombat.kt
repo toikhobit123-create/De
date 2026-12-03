@@ -41,7 +41,12 @@ fun GameViewModel.quickStartBattle() {
             it.type == NodeType.MID_BOSS || it.type == NodeType.FINAL_BOSS
     } ?: return
 
-    val initialDeck = applyLevelDeckItems(champion.baseDeck, loadout.championLevel, fallbackChampId)
+    val initialDeck = applyLevelDeckItems(
+        champion.baseDeck,
+        loadout.championLevel,
+        fallbackChampId,
+        loadout.unlockedConstellationNodes
+    )
 
     val run = RunState(
         runId = UUID.randomUUID().toString().take(8),
@@ -172,6 +177,12 @@ fun GameViewModel.chooseFollowerTransform(cardId: String) {
 fun GameViewModel.chooseHandCardToShuffle(handInstanceId: String) {
     updatePlayerCombatState(scheduleAiOnChange = true) { current ->
         CombatEngine.resolveHandShuffleChoice(current, handInstanceId)
+    }
+}
+
+fun GameViewModel.choosePredictCard(instanceId: String) {
+    updatePlayerCombatState(scheduleAiOnChange = true) { current ->
+        CombatEngine.resolvePredictChoice(current, instanceId)
     }
 }
 

@@ -360,6 +360,25 @@ internal object SpellResolver {
                         }
                     }
                 }
+                val playAoeOtherDmg = card.attachedItems.sumOf { it.onPlayDamageAllOtherUnits }
+                if (playAoeOtherDmg > 0) {
+                    val aoeSourceName = card.attachedItems.firstOrNull { it.onPlayDamageAllOtherUnits > 0 }?.name ?: "Thu Thập Cái Ác"
+                    s.enemyBoard.toList().filter { it.template.type != CardType.LANDMARK }.forEach { e ->
+                        s = CombatResolutionEngine.damageUnit(
+                            s, e.instanceId, isEnemy = true, damage = playAoeOtherDmg,
+                            isSpell = false, fromAllyEffect = false, logs = logs, rng = activeRng
+                        )
+                    }
+                    s.playerBoard.toList().filter { it.template.type != CardType.LANDMARK }.forEach { a ->
+                        if (a.instanceId != playedUnitId) {
+                            s = CombatResolutionEngine.damageUnit(
+                                s, a.instanceId, isEnemy = false, damage = playAoeOtherDmg,
+                                isSpell = false, fromAllyEffect = true, logs = logs, rng = activeRng
+                            )
+                        }
+                    }
+                    logs.add("$aoeSourceName: Gây $playAoeOtherDmg sát thương lên tất cả đơn vị khác!")
+                }
                 if (card.template.effectType == CardEffectType.FROSTBITE_TARGET) {
                     val chosen = targetUnitId?.let { id -> s.enemyBoard.find { it.instanceId == id && it.template.type != CardType.LANDMARK } }
                         ?: s.enemyBoard.filter { it.template.type != CardType.LANDMARK }.maxByOrNull { it.effectivePower }
@@ -1185,18 +1204,24 @@ internal object SpellResolver {
                 if (s.playerInitiatedCombat) PriorityHolder.ENEMY else PriorityHolder.PLAYER
             else -> s.lastStackCaster?.opponent() ?: s.priorityHolder
         }
+        val activePredict = s.pendingPredictChoice?.copy(resumePriority = nextPriority)
         s = s.copy(
             spellStack = emptyList(),
             phase = returnPhase,
-            priorityHolder = nextPriority,
+            priorityHolder = if (activePredict != null) PriorityHolder.PLAYER else nextPriority,
             consecutivePasses = 0,
             lastStackCaster = null,
+            pendingPredictChoice = activePredict,
             combatLog = logs.takeLast(16)
         )
         s = ChampionLevelUpEngine.checkChampionLevelUps(s, logs)
         s = RoundEngine.syncChampionSpellsInHand(s)
         s = CombatResolutionEngine.checkGameOver(s)
-        val resolved = if (s.phase == CombatPhase.COMBAT_DECLARE_BLOCK_PHASE && s.blockCommitted && s.playerWon == null) {
+        val resolved = if (s.pendingPredictChoice == null &&
+            s.phase == CombatPhase.COMBAT_DECLARE_BLOCK_PHASE &&
+            s.blockCommitted &&
+            s.playerWon == null
+        ) {
             if (s.playerInitiatedCombat) {
                 CombatResolutionEngine.finishPlayerAttackCombat(s, activeRng)
             } else {
@@ -1246,6 +1271,80 @@ internal object SpellResolver {
         val hextechCount = attachedItems.count { it.onPlayGrantStrongestAllyRandomCommonItem }
         repeat(hextechCount) {
             s = grantRandomCommonItemToStrongestAlly(s, logs, rng)
+        }
+        val roundBuffPow = attachedItems.sumOf { it.onPlayBuffAlliesRoundPower }
+        val roundBuffHp = attachedItems.sumOf { it.onPlayBuffAlliesRoundHealth }
+        if (roundBuffPow != 0 || roundBuffHp != 0) {
+            val nextTempPow = s.roundTempPowerBuffs.toMutableMap()
+            val nextTempHp = s.roundTempHealthBuffs.toMutableMap()
+            var anyAllyBuffed = false
+            val updatedBoard = s.playerBoard.map { u ->
+                if (u.template.type != CardType.LANDMARK) {
+                    anyAllyBuffed = true
+                    if (roundBuffPow != 0) {
+                        nextTempPow[u.instanceId] = (nextTempPow[u.instanceId] ?: 0) + roundBuffPow
+                    }
+                    if (roundBuffHp != 0) {
+                        nextTempHp[u.instanceId] = (nextTempHp[u.instanceId] ?: 0) + roundBuffHp
+                    }
+                    RoundEngine.applyPluckyPoroEmpowerment(
+                        u.copy(
+                            power = maxOf(0, u.power + roundBuffPow),
+                            health = maxOf(1, u.health + roundBuffHp),
+                            maxHealth = maxOf(1, u.maxHealth + roundBuffHp)
+                        )
+                    )
+                } else u
+            }
+            if (anyAllyBuffed) {
+                val buffName = attachedItems.firstOrNull {
+                    it.onPlayBuffAlliesRoundPower != 0 || it.onPlayBuffAlliesRoundHealth != 0
+                }?.name ?: "Cờ Hiệu Giao Tranh"
+                s = s.copy(
+                    playerBoard = updatedBoard,
+                    roundTempPowerBuffs = nextTempPow,
+                    roundTempHealthBuffs = nextTempHp
+                )
+                logs.add("$buffName: Trao +$roundBuffPow|+$roundBuffHp cho tất cả đồng minh trong vòng này!")
+            }
+        }
+        attachedItems.mapNotNull { it.onPlaySummonCardId }.forEach { summonCardId ->
+            val summonTmpl = CardCatalog.findCardOrNull(summonCardId)
+            if (summonTmpl != null && s.playerBoard.size < 6) {
+                s = summonPlayerUnit(
+                    s,
+                    RoundEngine.createHandInstance(summonTmpl, isCreated = true),
+                    logs,
+                    rng = rng
+                ).first
+                val summonName = attachedItems.firstOrNull { it.onPlaySummonCardId == summonCardId }?.name
+                    ?: "Triệu Hồi"
+                logs.add("$summonName: Triệu hồi 1 ${summonTmpl.name}!")
+            }
+        }
+        if (attachedItems.any { it.onPlayPredict } && s.playerWon == null) {
+            if (s.playerDrawPile.isEmpty()) {
+                logs.add("Tiên Đoán: Bộ bài hiện đang trống!")
+            } else {
+                val shuffledPool = s.playerDrawPile.shuffled(rng)
+                val distinctCandidates = shuffledPool.distinctBy { it.template.id }.take(3)
+                val candidates = if (distinctCandidates.size >= 3 || distinctCandidates.size == s.playerDrawPile.size) {
+                    distinctCandidates
+                } else {
+                    (distinctCandidates + shuffledPool.filterNot { c ->
+                        distinctCandidates.any { it.instanceId == c.instanceId }
+                    }).take(3)
+                }
+                val predictName = attachedItems.firstOrNull { it.onPlayPredict }?.name ?: "Máy Quét Oracle"
+                s = s.copy(
+                    pendingPredictChoice = PendingPredictChoice(
+                        sourceName = predictName,
+                        candidateInstanceIds = candidates.map { it.instanceId },
+                        resumePriority = s.priorityHolder
+                    )
+                )
+                logs.add("$predictName: Tiên Đoán ${candidates.size} lá bài trong bộ bài.")
+            }
         }
         return s
     }
@@ -1298,4 +1397,38 @@ internal object SpellResolver {
         chosenHandInstanceId: String,
         rng: Random = Random.Default
     ): CombatState = com.example.engine.resolveHandShuffleChoice(state, chosenHandInstanceId, rng)
+
+    fun resolvePredictChoice(
+        state: CombatState,
+        chosenInstanceId: String,
+        rng: Random = Random.Default
+    ): CombatState {
+        val pending = state.pendingPredictChoice ?: return state
+        val chosen = state.playerDrawPile.find { it.instanceId == chosenInstanceId } ?: return state
+        val activeRng = CombatEngine.resolveRng(state, rng)
+        val logs = state.combatLog.toMutableList()
+        val restShuffled = state.playerDrawPile
+            .filterNot { it.instanceId == chosenInstanceId }
+            .shuffled(activeRng)
+        val nextPile = listOf(chosen) + restShuffled
+        logs.add("${pending.sourceName}: Tiên Đoán — đặt ${chosen.template.name} lên đầu bộ bài (sẽ rút ở lượt kế tiếp).")
+        var s = state.copy(
+            playerDrawPile = nextPile,
+            pendingPredictChoice = null,
+            priorityHolder = pending.resumePriority,
+            combatLog = logs.takeLast(16)
+        )
+        if (s.phase == CombatPhase.COMBAT_DECLARE_BLOCK_PHASE &&
+            s.blockCommitted &&
+            s.playerWon == null &&
+            s.spellStack.isEmpty()
+        ) {
+            s = if (s.playerInitiatedCombat) {
+                CombatResolutionEngine.finishPlayerAttackCombat(s, activeRng)
+            } else {
+                CombatResolutionEngine.finishEnemyAttackCombat(s, activeRng)
+            }
+        }
+        return CombatEngine.advanceRngStep(s, rng)
+    }
 }

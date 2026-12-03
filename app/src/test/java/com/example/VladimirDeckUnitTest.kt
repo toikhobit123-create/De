@@ -78,8 +78,43 @@ class VladimirDeckUnitTest {
         )
         assertEquals(expectedIds, champ.baseDeck.map { it.cardId })
 
-        val lv30Deck = CardCatalog.applyLevelDeckItems("champ_vladimir", champ.baseDeck, 30)
-        assertEquals(champ.baseDeck, lv30Deck)
+        val lv19Deck = CardCatalog.applyLevelDeckItems("champ_vladimir", champ.baseDeck, 19)
+        assertEquals(champ.baseDeck, lv19Deck)
+
+        val lv20Deck = CardCatalog.applyLevelDeckItems("champ_vladimir", champ.baseDeck, 20)
+        assertEquals(listOf("item_ao_da_tan_dinh", "item_shadow_totem_rare"), lv20Deck.first { it.cardId == "card_huyet_do" }.attachedItemIds)
+        assertEquals(listOf("item_da_hien_triet"), lv20Deck.first { it.cardId == "card_huyet_hau" }.attachedItemIds)
+        assertEquals(listOf("item_giants_belt"), lv20Deck.first { it.cardId == "card_nhen_cung" }.attachedItemIds)
+        assertEquals(listOf("item_giants_belt", "item_dai_truong"), lv20Deck.first { it.cardId == "card_quan_doan_thiet_giap" }.attachedItemIds)
+        assertEquals(listOf("item_dao_dung_do"), lv20Deck.first { it.cardId == "card_huyet_giam" }.attachedItemIds)
+        assertEquals(listOf("item_hearty_rations"), lv20Deck.first { it.cardId == "card_huyet_minh" }.attachedItemIds)
+        assertEquals(listOf("item_co_hieu_giao_tranh"), lv20Deck.first { it.cardId == "card_ke_du_cuoc_vui" }.attachedItemIds)
+        assertEquals(listOf("item_trieu_hoi_huyet_do"), lv20Deck.first { it.cardId == "card_no_mau_tra_mau" }.attachedItemIds)
+        assertTrue(lv20Deck.first { it.cardId == "card_vladimir" }.attachedItemIds.isEmpty())
+
+        assertEquals(2, champ.constellationNodes.size)
+        val fullDeck = CardCatalog.applyLevelDeckItems(
+            "champ_vladimir",
+            champ.baseDeck,
+            20,
+            champ.constellationNodes.map { it.id }
+        )
+        assertEquals(
+            listOf("item_trieu_hoi_huyet_do", "item_may_quet_oracle"),
+            fullDeck.first { it.cardId == "card_no_mau_tra_mau" }.attachedItemIds
+        )
+        assertEquals(
+            listOf("item_co_hieu_giao_tranh", "item_mana_potion_cost"),
+            fullDeck.first { it.cardId == "card_ke_du_cuoc_vui" }.attachedItemIds
+        )
+        assertEquals(
+            listOf("item_ao_da_tan_dinh", "item_shadow_totem_rare", "item_quyen_truong_huyet_tu"),
+            fullDeck.first { it.cardId == "card_huyet_do" }.attachedItemIds
+        )
+        assertEquals(
+            listOf("item_giants_belt", "item_dai_truong", "item_thu_thap_cai_ac"),
+            fullDeck.first { it.cardId == "card_quan_doan_thiet_giap" }.attachedItemIds
+        )
 
         val relatedSkillIds = listOf(
             "skill_vladimir_play",
@@ -97,6 +132,8 @@ class VladimirDeckUnitTest {
             assertNotNull("Expected portrait for $id", cardPortraitRes(id))
             assertTrue("Expected full-frame art for $id", isFullFrameCardArt(id))
         }
+        assertEquals(R.drawable.img_vlad_01nx052, cardPortraitRes("card_no_mau_tra_mau"))
+        assertEquals(R.drawable.img_vlad_06nx039, cardPortraitRes("card_ke_du_cuoc_vui"))
 
         val vladCard = CardCatalog.getCard("card_vladimir")
         assertEquals(5, vladCard.cost)
@@ -850,5 +887,154 @@ class VladimirDeckUnitTest {
         val vladNextRound = nextRound.playerBoard.first { it.instanceId == "vlad1" }
         assertEquals(5, vladNextRound.power)
         assertEquals(5, vladNextRound.maxHealth)
+    }
+
+    @Test
+    fun `vladimir lv20 items and bonus star items function properly in combat`() {
+        // 1. Huyết Đồ with Áo Da Tán Đinh (+1|+1) + Vật Tổ Bóng Đêm + Quyền Trượng Huyết Tự
+        val huyetDoCard = RoundEngine.createHandInstance(CardCatalog.getCard("card_huyet_do")).let { hc ->
+            val items = listOf(
+                CardCatalog.getItem("item_ao_da_tan_dinh"),
+                CardCatalog.getItem("item_shadow_totem_rare"),
+                CardCatalog.getItem("item_quyen_truong_huyet_tu")
+            )
+            hc.copy(
+                attachedItems = items,
+                bonusPower = 1,
+                bonusHealth = 1
+            )
+        }
+        val state1 = vladState(starLevel = 4, playerMana = 10, enemyNexusHp = 30).copy(
+            playerHand = listOf(huyetDoCard),
+            enemyDrawPile = listOf(CardCatalog.getCard("card_cithria"), CardCatalog.getCard("card_cithria"))
+        )
+        val afterHuyetDo = CombatEngine.playCardFromHand(state1, huyetDoCard.instanceId)
+        assertEquals(2, afterHuyetDo.playerBoard.size)
+        assertEquals(29, afterHuyetDo.enemyNexusHp)
+        val realHuyetDo = afterHuyetDo.playerBoard[0]
+        val ephHuyetDo = afterHuyetDo.playerBoard[1]
+        // Vladimir 3★ drains 1 HP on play -> 1★ grants +2|+0 this round -> 5|3, Enemy Nexus 30 -> 29
+        assertEquals(5, realHuyetDo.power)
+        assertEquals(3, realHuyetDo.health)
+        assertTrue(ephHuyetDo.keywords.contains(Keyword.EPHEMERAL))
+        assertEquals(3, ephHuyetDo.power)
+        assertEquals(4, ephHuyetDo.health)
+
+        // Round End expires Ephemeral copy first, then Quyền Trượng Huyết Tự deals 1 self-damage to realHuyetDo (3->2) -> Enemy Nexus 29 -> 28 and grants permanent +2|+0 -> 5|2
+        val afterRoundEnd = RoundEngine.advanceToNextRound(afterHuyetDo, mutableListOf())
+        assertEquals(1, afterRoundEnd.playerBoard.size) // Ephemeral copy died at round end
+        val survivingHuyetDo = afterRoundEnd.playerBoard.single()
+        assertEquals(5, survivingHuyetDo.power) // 3 + 2 permanent from Quyền Trượng Huyết Tự
+        assertEquals(2, survivingHuyetDo.health)
+        assertEquals(28, afterRoundEnd.enemyNexusHp)
+
+        // Even at 1 HP with Vladimir 4★, Quyền Trượng Huyết Tự cannot kill Huyết Đồ and still grants +2|+0
+        val lowHpState = afterRoundEnd.copy(
+            playerBoard = listOf(survivingHuyetDo.copy(health = 1)),
+            playerHand = emptyList(),
+            playerDrawPile = emptyList()
+        )
+        val afterLowRoundEnd = RoundEngine.advanceToNextRound(lowHpState, mutableListOf())
+        val stillAliveLow = afterLowRoundEnd.playerBoard.single()
+        assertEquals(1, stillAliveLow.health)
+        assertEquals(7, stillAliveLow.power)
+
+        // 2. Huyết Hầu with Đá Hiền Triết draws 1 card on summon
+        val drawCard1 = RoundEngine.createHandInstance(CardCatalog.getCard("card_nhen_cung"))
+        val huyetHauCard = RoundEngine.createHandInstance(CardCatalog.getCard("card_huyet_hau")).copy(
+            attachedItems = listOf(CardCatalog.getItem("item_da_hien_triet"))
+        )
+        val sDraw = vladState(starLevel = 0, playerMana = 5).copy(
+            playerHand = listOf(huyetHauCard),
+            playerDrawPile = listOf(drawCard1)
+        )
+        val afterHuyetHau = CombatEngine.playCardFromHand(sDraw, huyetHauCard.instanceId)
+        assertEquals(1, afterHuyetHau.playerHand.size)
+        assertEquals("card_nhen_cung", afterHuyetHau.playerHand.single().template.id)
+
+        // 3. Kẻ Dự Cuộc Vui with Bình Năng Lượng (-1 cost) & Cờ Hiệu Giao Tranh (+1|+1 allies this round)
+        val allyBear = UnitOnBoard("bear1", CardCatalog.getCard("card_badgerbear"), false, 4, 4, 4, emptySet())
+        val allyHuyetDo = UnitOnBoard("hd1", CardCatalog.getCard("card_huyet_do"), false, 2, 3, 3, emptySet())
+        val keDuCard = RoundEngine.createHandInstance(CardCatalog.getCard("card_ke_du_cuoc_vui")).let { hc ->
+            val items = listOf(
+                CardCatalog.getItem("item_co_hieu_giao_tranh"),
+                CardCatalog.getItem("item_mana_potion_cost")
+            )
+            hc.copy(
+                attachedItems = items,
+                effectiveCost = maxOf(0, hc.template.cost - items.sumOf { it.costReduction })
+            )
+        }
+        assertEquals(2, keDuCard.effectiveCost)
+        val sKeDu = vladState(starLevel = 0, playerMana = 2, playerSpellMana = 0, playerBoard = listOf(allyBear, allyHuyetDo))
+            .copy(playerHand = listOf(keDuCard))
+        val afterKeDu = CombatEngine.playCardFromHand(sKeDu, keDuCard.instanceId, targetUnitId = "hd1")
+        assertEquals(0, afterKeDu.playerMana)
+        // hd1 took 2 dmg (3->1) then +1|+1 round buff -> 3|2; bear1 got +2|+0 (Kẻ Dự) + +1|+1 (Cờ Hiệu) -> 7|5
+        val hdAfter = afterKeDu.playerBoard.first { it.instanceId == "hd1" }
+        val bearAfter = afterKeDu.playerBoard.first { it.instanceId == "bear1" }
+        assertEquals(3, hdAfter.power)
+        assertEquals(2, hdAfter.health)
+        assertEquals(7, bearAfter.power)
+        assertEquals(5, bearAfter.health)
+
+        // 4. Nợ Máu Trả Máu with Triệu Hồi: Huyết Đồ + Máy Quét Oracle (Predict 1 of 3, drawn next round)
+        val d1 = RoundEngine.createHandInstance(CardCatalog.getCard("card_vladimir"))
+        val d2 = RoundEngine.createHandInstance(CardCatalog.getCard("card_nhen_cung"))
+        val d3 = RoundEngine.createHandInstance(CardCatalog.getCard("card_huyet_minh"))
+        val d4 = RoundEngine.createHandInstance(CardCatalog.getCard("card_huyet_giam"))
+        val noMauCard = RoundEngine.createHandInstance(CardCatalog.getCard("card_no_mau_tra_mau")).copy(
+            attachedItems = listOf(
+                CardCatalog.getItem("item_trieu_hoi_huyet_do"),
+                CardCatalog.getItem("item_may_quet_oracle")
+            )
+        )
+        val sNoMau = vladState(starLevel = 4, playerMana = 5, playerBoard = listOf(allyHuyetDo)).copy(
+            playerHand = listOf(noMauCard),
+            playerDrawPile = listOf(d1, d2, d3, d4)
+        )
+        val afterNoMau = CombatEngine.playCardFromHand(sNoMau, noMauCard.instanceId, targetUnitId = "hd1")
+        // Summoned 1 Huyết Đồ on board + copy of hd1 on hand + PendingPredictChoice open with 3 candidates
+        assertEquals(2, afterNoMau.playerBoard.count { it.template.id == "card_huyet_do" })
+        assertTrue(afterNoMau.playerHand.any { it.template.id == "card_huyet_do" && it.isCreated })
+        val pendingPredict = afterNoMau.pendingPredictChoice
+        assertNotNull(pendingPredict)
+        assertEquals(3, pendingPredict!!.candidateInstanceIds.size)
+        val chosenPredictId = pendingPredict.candidateInstanceIds.last()
+        val afterPredict = CombatEngine.resolvePredictChoice(afterNoMau, chosenPredictId)
+        assertEquals(null, afterPredict.pendingPredictChoice)
+        assertEquals(chosenPredictId, afterPredict.playerDrawPile.first().instanceId)
+        val nextRoundAfterPredict = RoundEngine.advanceToNextRound(afterPredict, mutableListOf())
+        assertTrue(nextRoundAfterPredict.playerHand.any { it.instanceId == chosenPredictId })
+
+        // 5. Quân Đoàn Thiết Giáp with Đai Khổng Lồ (+0|+2), Đại Trượng (Overwhelm) & Thu Thập Cái Ác (3 AoE dmg to all other units)
+        val oneHpAlly = UnitOnBoard("spider1", CardCatalog.getCard("card_nhen_cung"), false, 2, 1, 1, setOf(Keyword.FEARSOME))
+        val fragileEnemy = UnitOnBoard("e_poro", CardCatalog.getCard("card_lonely_poro"), true, 1, 3, 3, emptySet())
+        val legionCard = RoundEngine.createHandInstance(CardCatalog.getCard("card_quan_doan_thiet_giap")).let { hc ->
+            val items = listOf(
+                CardCatalog.getItem("item_giants_belt"),
+                CardCatalog.getItem("item_dai_truong"),
+                CardCatalog.getItem("item_thu_thap_cai_ac")
+            )
+            hc.copy(
+                attachedItems = items,
+                bonusHealth = 2,
+                extraKeywords = setOf(Keyword.OVERWHELM)
+            )
+        }
+        val sLegion = vladState(
+            starLevel = 4,
+            playerMana = 5,
+            playerBoard = listOf(oneHpAlly),
+            enemyBoard = listOf(fragileEnemy)
+        ).copy(playerHand = listOf(legionCard))
+        val afterLegionPlay = CombatEngine.playCardFromHand(sLegion, legionCard.instanceId)
+        // Enemy took 3 AoE dmg and died; 1 HP ally survived at 1 HP thanks to Vladimir 4★; Legion (5|1 + 0|2 belt = 5|3 -> 3★ drain 1 -> 7|2) did NOT self-damage
+        assertTrue(afterLegionPlay.enemyBoard.isEmpty())
+        assertEquals(1, afterLegionPlay.playerBoard.first { it.instanceId == "spider1" }.health)
+        val legionOnBoard = afterLegionPlay.playerBoard.first { it.template.id == "card_quan_doan_thiet_giap" }
+        assertEquals(7, legionOnBoard.power)
+        assertEquals(2, legionOnBoard.health) // 5|3 - 1 from Vladimir 3★ only (did NOT take 3 self-damage)
+        assertTrue(legionOnBoard.keywords.contains(Keyword.OVERWHELM))
     }
 }

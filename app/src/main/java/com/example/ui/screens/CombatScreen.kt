@@ -142,6 +142,7 @@ fun CombatScreen(
     },
     onChooseFollowerTransform: (String) -> Unit = {},
     onChooseHandCardToShuffle: (String) -> Unit = {},
+    onChoosePredictCard: (String) -> Unit = {},
     onEnterAttack: () -> Unit,
     onCancelAttack: () -> Unit,
     onToggleAttacker: (String) -> Unit,
@@ -2370,6 +2371,18 @@ fun CombatScreen(
                 title = choice.sourceSpellName,
                 handCards = candidates,
                 onChoose = onChooseHandCardToShuffle
+            )
+        }
+    }
+    combat.pendingPredictChoice?.let { choice ->
+        val candidates = choice.candidateInstanceIds.mapNotNull { cid ->
+            combat.playerDrawPile.find { it.instanceId == cid }
+        }
+        if (candidates.isNotEmpty()) {
+            PredictChoiceDialog(
+                title = choice.sourceName,
+                candidates = candidates,
+                onChoose = onChoosePredictCard
             )
         }
     }

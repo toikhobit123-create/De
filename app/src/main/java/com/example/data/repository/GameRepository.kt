@@ -120,6 +120,8 @@ class GameRepository(
                 dao.upsertChampionLoadout(ChampionLoadoutEntity.fromDomain(loadout))
             } else {
                 val domainLoadout = existing.toDomain()
+                var updatedLoadout = domainLoadout
+                var changed = false
                 val hasInvalidRelic = domainLoadout.equippedRelics.any { it != null && it !in validRelicSet }
                 if (hasInvalidRelic) {
                     val migratedRelics = if (champ.id == "champ_anivia" &&
@@ -137,7 +139,22 @@ class GameRepository(
                     } else {
                         domainLoadout.equippedRelics.map { id -> if (id != null && id in validRelicSet) id else null }
                     }
-                    dao.upsertChampionLoadout(ChampionLoadoutEntity.fromDomain(domainLoadout.copy(equippedRelics = migratedRelics)))
+                    updatedLoadout = updatedLoadout.copy(equippedRelics = migratedRelics)
+                    changed = true
+                }
+                if (champ.id == "champ_vladimir" &&
+                    updatedLoadout.starLevel >= 6 &&
+                    updatedLoadout.championLevel >= 30 &&
+                    updatedLoadout.unlockedConstellationNodes.isEmpty() &&
+                    champ.constellationNodes.isNotEmpty()
+                ) {
+                    updatedLoadout = updatedLoadout.copy(
+                        unlockedConstellationNodes = champ.constellationNodes.map { it.id }
+                    )
+                    changed = true
+                }
+                if (changed) {
+                    dao.upsertChampionLoadout(ChampionLoadoutEntity.fromDomain(updatedLoadout))
                 }
             }
         }

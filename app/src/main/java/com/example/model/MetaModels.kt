@@ -25,6 +25,8 @@ data class ConstellationMinorNode(
     val bonusStartingGold: Int = 0
 )
 
+const val BASE_PLAYER_NEXUS_HP = 50
+
 @Immutable
 data class ChampionTemplate(
     val id: String,
@@ -34,7 +36,7 @@ data class ChampionTemplate(
     val cardId: String,
     val archetypeSummary: String,
     val unlockFragmentCost: Int = 0,
-    val baseMaxHp: Int = 30,
+    val baseMaxHp: Int = BASE_PLAYER_NEXUS_HP,
     val baseDeck: List<DeckCardEntry>,
     val starPowers: List<StarPowerSpec>,
     val constellationNodes: List<ConstellationMinorNode>
@@ -84,13 +86,12 @@ data class ChampionLoadout(
     val maxNexusHp: Int
         get() {
             val champ = CardCatalog.findChampionOrNull(championId)
-            val baseHp = champ?.baseMaxHp ?: 30
-            val levelHpBonus = ((championLevel.coerceIn(1, 30) - 1) * 10) / 29
+            val baseHp = champ?.baseMaxHp ?: BASE_PLAYER_NEXUS_HP
             val nodeHpBonus = champ?.constellationNodes
                 ?.filter { unlockedConstellationNodes.contains(it.id) }
                 ?.sumOf { it.bonusMaxHp } ?: 0
             val relicHpBonus = resolvedRelics.sumOf { it.adventureMaxHpBonus }
-            return baseHp + levelHpBonus + nodeHpBonus + relicHpBonus
+            return baseHp + nodeHpBonus + relicHpBonus
         }
 
     val victoryHeal: Int

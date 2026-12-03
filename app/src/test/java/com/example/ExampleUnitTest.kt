@@ -808,7 +808,7 @@ class ExampleUnitTest {
             starLevel = 2,
             championLevel = 30
         )
-        assertEquals(40, lv30Baseline.maxNexusHp)
+        assertEquals(50, lv30Baseline.maxNexusHp)
         assertEquals(4, lv30Baseline.victoryHeal)
         assertEquals(300, lv30Baseline.startingGold)
         assertEquals(4, lv30Baseline.startingRerolls)
@@ -817,6 +817,11 @@ class ExampleUnitTest {
         assertEquals(0.400, lv30Baseline.rarityOdds.rare, 0.0001)
         assertEquals(0.125, lv30Baseline.rarityOdds.epic, 0.0001)
         assertEquals(0.030, lv30Baseline.rarityOdds.legendary, 0.0001)
+
+        for (champ in CardCatalog.champions) {
+            assertEquals(50, ChampionLoadout(championId = champ.id, championLevel = 1).maxNexusHp)
+            assertEquals(50, ChampionLoadout(championId = champ.id, championLevel = 30).maxNexusHp)
+        }
 
         val repo = GameRepository(FakeGameDao(), testDispatcher)
         repo.ensureSeeded()

@@ -62,7 +62,14 @@ data class ItemTemplate(
     val onPlayGainEmptyManaGem: Boolean = false,
     val onPlayGrantStrongestAllyRandomCommonItem: Boolean = false,
     val onPlaySummonOneOnePoro: Boolean = false,
-    val reduceCostPerSpellThisRound: Int = 0
+    val reduceCostPerSpellThisRound: Int = 0,
+    val onPlayBuffAlliesRoundPower: Int = 0,
+    val onPlayBuffAlliesRoundHealth: Int = 0,
+    val onPlaySummonCardId: String? = null,
+    val onPlayPredict: Boolean = false,
+    val onPlayDamageAllOtherUnits: Int = 0,
+    val onRoundEndSelfDamage: Int = 0,
+    val onRoundEndSelfPowerGain: Int = 0
 ) {
     val allGrantedKeywords: Set<Keyword>
         get() = if (grantedKeyword != null) grantedKeywords + grantedKeyword else grantedKeywords

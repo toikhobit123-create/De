@@ -28,7 +28,7 @@ internal fun performNonCombatStrike(
         isEnemy = targetIsEnemy,
         damage = dmg,
         isSpell = false,
-        fromAllyEffect = false,
+        fromAllyEffect = (strikerIsPlayer && !targetIsEnemy) || (!strikerIsPlayer && targetIsEnemy),
         logs = logs,
         rng = activeRng
     )

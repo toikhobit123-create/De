@@ -759,8 +759,8 @@ fun cardPortraitRes(cardId: String): Int? = when (cardId) {
     "card_huyet_do" -> R.drawable.img_vlad_01nx030
     "card_huyet_minh" -> R.drawable.img_vlad_01nx032
     "card_huyet_giam" -> R.drawable.img_vlad_01nx048
-    "card_no_mau_tra_mau" -> R.drawable.img_vlad_06nx039
-    "card_ke_du_cuoc_vui" -> R.drawable.img_vlad_01nx052
+    "card_no_mau_tra_mau" -> R.drawable.img_vlad_01nx052
+    "card_ke_du_cuoc_vui" -> R.drawable.img_vlad_06nx039
     "card_quan_doan_thiet_giap", "skill_quan_doan_thiet_giap" -> R.drawable.img_vlad_08nx024
     "card_huyet_thuat" -> R.drawable.img_vlad_huyet_thuat
     "card_thuong_vu_huyet_sac" -> R.drawable.img_vlad_thuong_vu_huyet_sac

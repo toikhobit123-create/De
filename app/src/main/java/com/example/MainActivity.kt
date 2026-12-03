@@ -169,6 +169,7 @@ fun PathOfChampionsApp(
                             onPlayCardWithReplacement = viewModel::playCard,
                             onChooseFollowerTransform = viewModel::chooseFollowerTransform,
                             onChooseHandCardToShuffle = viewModel::chooseHandCardToShuffle,
+                            onChoosePredictCard = viewModel::choosePredictCard,
                             onEnterAttack = viewModel::enterAttack,
                             onCancelAttack = viewModel::cancelAttack,
                             onToggleAttacker = viewModel::toggleAttacker,

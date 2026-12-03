@@ -249,7 +249,12 @@ class GameViewModel(
         val adventure = AdventureCatalog.findAdventureOrNull(adventureId) ?: return
         val startNode = adventure.mapNodes.firstOrNull() ?: return
 
-        val initialDeck = applyLevelDeckItems(champion.baseDeck, loadout.championLevel, champId)
+        val initialDeck = applyLevelDeckItems(
+            champion.baseDeck,
+            loadout.championLevel,
+            champId,
+            loadout.unlockedConstellationNodes
+        )
 
         val run = RunState(
             runId = UUID.randomUUID().toString().take(8),
@@ -288,9 +293,10 @@ class GameViewModel(
     internal fun applyLevelDeckItems(
         baseDeck: List<DeckCardEntry>,
         championLevel: Int,
-        championId: String = ""
+        championId: String = "",
+        unlockedConstellationNodes: Collection<String> = emptySet()
     ): List<DeckCardEntry> =
-        CardCatalog.applyLevelDeckItems(championId, baseDeck, championLevel)
+        CardCatalog.applyLevelDeckItems(championId, baseDeck, championLevel, unlockedConstellationNodes)
 
     fun resumeSavedRun() {
         val saved = _uiState.value.savedRun ?: return
